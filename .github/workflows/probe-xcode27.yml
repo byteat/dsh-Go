@@ -1,0 +1,16 @@
+name: Probe xcode-27 runner
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: xcode-27
+    steps:
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcode-select -p
+          xcodebuild -version
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          ls /Applications | grep -i xcode || true
