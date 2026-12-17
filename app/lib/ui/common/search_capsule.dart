@@ -9,7 +9,7 @@ import 'pressable.dart';
 
 /// iOS-style search: a Liquid Glass capsule, no outline. The glass and the
 /// clear key each take a 44 slot, so the field keeps its size with or without
-/// text.
+/// text. Blur and the opaque fallback follow [DshSurfaces.blurEnabled].
 class SearchCapsule extends StatelessWidget {
   const SearchCapsule({
     super.key,
