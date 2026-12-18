@@ -2,14 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'pressable.dart';
 
-/// iOS-style search: a Liquid Glass capsule, no outline. The glass and the
-/// clear key each take a 44 slot, so the field keeps its size with or without
-/// text. Blur and the opaque fallback follow [DshSurfaces.blurEnabled].
+/// iOS-style search: on Apple platforms a Liquid Glass capsule, elsewhere the
+/// flat tinted capsule, no outline. The glass and the clear key each take a 44
+/// slot, so the field keeps its size with or without text. Blur and the opaque
+/// fallback follow [DshSurfaces.blurEnabled].
 class SearchCapsule extends StatelessWidget {
   const SearchCapsule({
     super.key,
@@ -33,6 +35,14 @@ class SearchCapsule extends StatelessWidget {
   /// What the text field leaves between the glass's slot and the text.
   static const textGap = 4.0;
 
+  /// The flat tinted fill used where Liquid Glass is not the platform style.
+  static Color fillOf(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.brightness == Brightness.dark
+        ? Colors.white.withValues(alpha: 0.07)
+        : theme.colorScheme.onSurface.withValues(alpha: 0.05);
+  }
+
   /// The capsule's height at the current text size.
   static double heightOf(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium!;
@@ -52,64 +62,64 @@ class SearchCapsule extends StatelessWidget {
       borderRadius: BorderRadius.all(Radius.circular(999)),
       borderSide: BorderSide.none,
     );
-    return GlassSurface(
-      tier: GlassTier.chrome,
-      stadium: true,
-      child: SizedBox(
-        height: height,
-        child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          onChanged: onChanged,
-          textInputAction: TextInputAction.search,
-          textAlignVertical: TextAlignVertical.center,
-          style: style,
-          decoration: InputDecoration(
-            isDense: true,
-            filled: false,
-            hintText: hint,
-            hintStyle: style.copyWith(color: dsh.textTertiary),
-            contentPadding: EdgeInsets.zero,
-            prefixIcon: Icon(AppIcons.search, size: 20, color: dsh.textTertiary),
-            prefixIconConstraints: BoxConstraints.tightFor(width: slot, height: height),
-            suffixIcon: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
-              builder: (context, value, _) => AnimatedSwitcher(
-                duration: AppMotion.of(context, AppMotion.quick),
-                switchInCurve: AppMotion.std,
-                switchOutCurve: AppMotion.std,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: ScaleTransition(scale: Tween(begin: 0.8, end: 1.0).animate(anim), child: child),
-                ),
-                child: value.text.isEmpty
-                    ? SizedBox(key: const ValueKey('empty'), width: slot, height: height)
-                    : Semantics(
-                        key: const ValueKey('clear'),
-                        button: true,
-                        label: l10n.commonClear,
+    final apple = isApplePlatform;
+    final field = SizedBox(
+      height: height,
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center,
+        style: style,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: !apple,
+          fillColor: apple ? null : fillOf(context),
+          hintText: hint,
+          hintStyle: style.copyWith(color: dsh.textTertiary),
+          contentPadding: EdgeInsets.zero,
+          prefixIcon: Icon(AppIcons.search, size: 20, color: dsh.textTertiary),
+          prefixIconConstraints: BoxConstraints.tightFor(width: slot, height: height),
+          suffixIcon: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => AnimatedSwitcher(
+              duration: AppMotion.of(context, AppMotion.quick),
+              switchInCurve: AppMotion.std,
+              switchOutCurve: AppMotion.std,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: ScaleTransition(scale: Tween(begin: 0.8, end: 1.0).animate(anim), child: child),
+              ),
+              child: value.text.isEmpty
+                  ? SizedBox(key: const ValueKey('empty'), width: slot, height: height)
+                  : Semantics(
+                      key: const ValueKey('clear'),
+                      button: true,
+                      label: l10n.commonClear,
+                      onTap: onClear,
+                      excludeSemantics: true,
+                      child: Pressable(
                         onTap: onClear,
-                        excludeSemantics: true,
-                        child: Pressable(
-                          onTap: onClear,
-                          child: SizedBox(
-                            width: slot,
-                            height: height,
-                            child: Icon(AppIcons.clear, size: 18, color: dsh.textTertiary),
-                          ),
+                        child: SizedBox(
+                          width: slot,
+                          height: height,
+                          child: Icon(AppIcons.clear, size: 18, color: dsh.textTertiary),
                         ),
                       ),
-              ),
+                    ),
             ),
-            suffixIconConstraints: BoxConstraints.tightFor(width: slot, height: height),
-            border: capsule,
-            enabledBorder: capsule,
-            focusedBorder: capsule,
           ),
+          suffixIconConstraints: BoxConstraints.tightFor(width: slot, height: height),
+          border: capsule,
+          enabledBorder: capsule,
+          focusedBorder: capsule,
         ),
       ),
     );
+    if (!apple) return field;
+    return GlassSurface(tier: GlassTier.chrome, stadium: true, child: field);
   }
 }
 
@@ -127,6 +137,39 @@ class SearchCapsuleButton extends StatelessWidget {
     final dsh = DshColors.of(context);
     final style = theme.textTheme.bodyMedium!;
     final height = SearchCapsule.heightOf(context);
+    final row = Row(
+      children: [
+        SizedBox(
+          width: SearchCapsule.slot,
+          height: height,
+          child: Icon(AppIcons.search, size: 20, color: dsh.textTertiary),
+        ),
+        // The field's own gap between its glass and the text.
+        const SizedBox(width: SearchCapsule.textGap),
+        Expanded(
+          child: Text(
+            hint,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(color: dsh.textTertiary),
+          ),
+        ),
+        const SizedBox(width: SearchCapsule.slot),
+      ],
+    );
+    if (!isApplePlatform) {
+      return Pressable(
+        onTap: onTap,
+        semanticLabel: hint,
+        child: ExcludeSemantics(
+          child: Container(
+            height: height,
+            decoration: ShapeDecoration(color: SearchCapsule.fillOf(context), shape: const StadiumBorder()),
+            child: row,
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       label: hint,
@@ -138,26 +181,7 @@ class SearchCapsuleButton extends StatelessWidget {
           onTap: onTap,
           child: SizedBox(
             height: height,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: SearchCapsule.slot,
-                  height: height,
-                  child: Icon(AppIcons.search, size: 20, color: dsh.textTertiary),
-                ),
-                // The field's own gap between its glass and the text.
-                const SizedBox(width: SearchCapsule.textGap),
-                Expanded(
-                  child: Text(
-                    hint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(color: dsh.textTertiary),
-                  ),
-                ),
-                const SizedBox(width: SearchCapsule.slot),
-              ],
-            ),
+            child: row,
           ),
         ),
       ),

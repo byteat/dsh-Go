@@ -64,9 +64,9 @@ class SessionSearchBar extends ConsumerWidget {
       onTap: () => _open(context, ref),
       excludeSemantics: true,
       child: GlassSurface(
-        // The drawer's search reads as Liquid Glass: it blurs the drawer beneath it
-        // instead of sitting as a flat translucent pill.
-        tier: GlassTier.chrome,
+        // Apple platforms: the drawer's search reads as Liquid Glass (it blurs the
+        // drawer beneath it); elsewhere the quiet flat pill stays.
+        tier: isApplePlatform ? GlassTier.chrome : GlassTier.pill,
         stadium: true,
         onTap: () => _open(context, ref),
         padding: const EdgeInsets.symmetric(horizontal: 12),

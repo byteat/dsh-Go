@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
+import '../desktop/platform.dart';
 import 'accent.dart';
 import 'palette.dart';
 
@@ -223,6 +224,12 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
   factory DshSurfaces.light(AppAccent accent, {bool blurEnabled = true, bool hasWallpaper = false}) {
     final n = NeutralTones.forAccent(accent);
     final ink = n.shadowInk;
+    // Apple platforms: Liquid Glass. Frameworks and system controls pick up the
+    // material automatically; these are the regular-variant values from the HIG
+    // translation (blur 20–40, fill 60–80%, saturation 1.2–1.5) with a lighter
+    // sidebar scrim so rich content can peek through. Other platforms keep the
+    // original tokens.
+    final glass = isApplePlatform;
     const white = Color(0xFFFFFFFF);
     return DshSurfaces(
       backdropTop: n.mistTop,
@@ -231,40 +238,40 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
       glowSecondary: accent.haze.withValues(alpha: 0.38),
       userBubble: accent.bubble,
       onUserBubble: n.ink,
-      scrim: n.scrim.withValues(alpha: 0.32),
+      scrim: n.scrim.withValues(alpha: glass ? 0.20 : 0.32),
       accent: accent,
       blurEnabled: blurEnabled,
       hasWallpaper: hasWallpaper,
       chrome: GlassStyle(
-        fill: white.withValues(alpha: 0.62),
-        fallbackFill: n.mistLowest.withValues(alpha: 0.96),
-        hairline: ink.withValues(alpha: 0.08),
-        rim: white.withValues(alpha: 0.85),
-        blurSigma: 24,
-        saturation: 1.4,
+        fill: white.withValues(alpha: glass ? 0.58 : 0.70),
+        fallbackFill: n.mistLowest.withValues(alpha: glass ? 0.94 : 0.96),
+        hairline: ink.withValues(alpha: glass ? 0.10 : 0.08),
+        rim: white.withValues(alpha: glass ? 0.95 : 0.85),
+        blurSigma: glass ? 24 : 18,
+        saturation: glass ? 1.45 : 1.3,
         shadows: [
           BoxShadow(color: ink.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8)),
           BoxShadow(color: ink.withValues(alpha: 0.05), blurRadius: 3, offset: const Offset(0, 1)),
         ],
       ),
       sheet: GlassStyle(
-        fill: n.mistLow.withValues(alpha: 0.74),
+        fill: n.mistLow.withValues(alpha: glass ? 0.72 : 0.82),
         fallbackFill: n.mistLow,
-        hairline: ink.withValues(alpha: 0.07),
-        rim: white.withValues(alpha: 0.90),
-        blurSigma: 28,
-        saturation: 1.4,
+        hairline: ink.withValues(alpha: glass ? 0.09 : 0.07),
+        rim: white.withValues(alpha: glass ? 0.92 : 0.90),
+        blurSigma: glass ? 30 : 24,
+        saturation: glass ? 1.45 : 1.4,
         shadows: [BoxShadow(color: ink.withValues(alpha: 0.10), blurRadius: 32, offset: const Offset(0, 8))],
       ),
       card: GlassStyle(
-        fill: white.withValues(alpha: 0.62),
-        fallbackFill: white.withValues(alpha: 0.72),
+        fill: white.withValues(alpha: glass ? 0.80 : 0.62),
+        fallbackFill: white.withValues(alpha: glass ? 0.86 : 0.72),
         hairline: ink.withValues(alpha: 0.06),
         rim: white.withValues(alpha: 0.70),
       ),
       pill: GlassStyle(
-        fill: white.withValues(alpha: 0.55),
-        fallbackFill: white.withValues(alpha: 0.66),
+        fill: white.withValues(alpha: glass ? 0.52 : 0.55),
+        fallbackFill: white.withValues(alpha: glass ? 0.64 : 0.66),
         hairline: ink.withValues(alpha: 0.07),
         rim: white.withValues(alpha: 0.75),
       ),
@@ -276,6 +283,7 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
     final n = NeutralTones.forAccent(accent);
     const white = Color(0xFFFFFFFF);
     const black = Color(0xFF000000);
+    final glass = isApplePlatform;
     // 雾蓝里是 OKLCH(0.30, 0.022, 266):比页面高一档的石板灰。
     final smoke = n.smoke;
     return DshSurfaces(
@@ -285,42 +293,42 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
       glowSecondary: accent.hazeDark.withValues(alpha: 0.24),
       userBubble: accent.bubbleDark,
       onUserBubble: n.paper,
-      scrim: black.withValues(alpha: 0.48),
+      scrim: black.withValues(alpha: glass ? 0.32 : 0.48),
       accent: accent,
       blurEnabled: blurEnabled,
       hasWallpaper: hasWallpaper,
       chrome: GlassStyle(
-        fill: smoke.withValues(alpha: 0.62),
-        fallbackFill: smoke.withValues(alpha: 0.97),
-        hairline: white.withValues(alpha: 0.09),
-        rim: white.withValues(alpha: 0.12),
-        blurSigma: 24,
-        saturation: 1.35,
+        fill: smoke.withValues(alpha: glass ? 0.58 : 0.72),
+        fallbackFill: smoke.withValues(alpha: glass ? 0.95 : 0.97),
+        hairline: white.withValues(alpha: glass ? 0.12 : 0.09),
+        rim: white.withValues(alpha: glass ? 0.16 : 0.12),
+        blurSigma: glass ? 24 : 18,
+        saturation: glass ? 1.4 : 1.2,
         shadows: [
           BoxShadow(color: black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 8)),
           BoxShadow(color: black.withValues(alpha: 0.25), blurRadius: 3, offset: const Offset(0, 1)),
         ],
       ),
       sheet: GlassStyle(
-        fill: n.sheetDark.withValues(alpha: 0.76),
+        fill: n.sheetDark.withValues(alpha: glass ? 0.70 : 0.86),
         fallbackFill: n.sheetDark,
-        hairline: white.withValues(alpha: 0.08),
-        rim: white.withValues(alpha: 0.10),
-        blurSigma: 28,
-        saturation: 1.3,
+        hairline: white.withValues(alpha: glass ? 0.10 : 0.08),
+        rim: white.withValues(alpha: glass ? 0.14 : 0.10),
+        blurSigma: glass ? 30 : 24,
+        saturation: glass ? 1.35 : 1.2,
         shadows: [BoxShadow(color: black.withValues(alpha: 0.40), blurRadius: 32, offset: const Offset(0, 8))],
       ),
       card: GlassStyle(
-        fill: white.withValues(alpha: 0.05),
-        fallbackFill: white.withValues(alpha: 0.06),
-        hairline: white.withValues(alpha: 0.07),
-        rim: white.withValues(alpha: 0.06),
+        fill: white.withValues(alpha: glass ? 0.07 : 0.05),
+        fallbackFill: white.withValues(alpha: glass ? 0.08 : 0.06),
+        hairline: white.withValues(alpha: glass ? 0.08 : 0.07),
+        rim: white.withValues(alpha: glass ? 0.08 : 0.06),
       ),
       pill: GlassStyle(
-        fill: white.withValues(alpha: 0.06),
-        fallbackFill: white.withValues(alpha: 0.07),
-        hairline: white.withValues(alpha: 0.08),
-        rim: white.withValues(alpha: 0.08),
+        fill: white.withValues(alpha: glass ? 0.08 : 0.06),
+        fallbackFill: white.withValues(alpha: glass ? 0.09 : 0.07),
+        hairline: white.withValues(alpha: glass ? 0.09 : 0.08),
+        rim: white.withValues(alpha: glass ? 0.10 : 0.08),
       ),
     );
   }

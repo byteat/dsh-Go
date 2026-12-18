@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
+import '../common/progressive_blur.dart';
 import '../common/ui_trace.dart';
 import '../common/side_insets.dart';
 import '../settings/index/spot_anchor.dart' show seekSpot;
@@ -245,13 +246,13 @@ class _AppPageState extends State<AppPage> {
             top: 0,
             // The veil paints the page's own backdrop, so it spans the page.
             bottom: widget.solidBar && customBackdrop == null ? 0 : null,
-            child: ValueListenableBuilder<double>(
-              valueListenable: _offset,
-              // Only once content is under the bar: at rest it would just
-              // tint the glow.
-              builder: (context, offset, child) => Opacity(opacity: (offset / 24).clamp(0.0, 1.0), child: child),
-              child: customBackdrop != null
-                  ? IgnorePointer(
+            child: customBackdrop != null
+                ? ValueListenableBuilder<double>(
+                    valueListenable: _offset,
+                    // Only once content is under the bar: at rest it would just
+                    // tint the glow.
+                    builder: (context, offset, child) => Opacity(opacity: (offset / 24).clamp(0.0, 1.0), child: child),
+                    child: IgnorePointer(
                       child: SizedBox(
                         height: top + 12,
                         width: double.infinity,
@@ -266,9 +267,16 @@ class _AppPageState extends State<AppPage> {
                           ),
                         ),
                       ),
-                    )
-                  : (widget.solidBar ? BackdropVeil.top(height: top, feather: 12) : TopFade(height: top + 12)),
-            ),
+                    ),
+                  )
+                : isApplePlatform && widget.solidBar
+                ? _AppleTopScrollEdge(height: top + 12, offset: _offset)
+                : ValueListenableBuilder<double>(
+                    valueListenable: _offset,
+                    builder: (context, offset, child) =>
+                        Opacity(opacity: (offset / 24).clamp(0.0, 1.0), child: child),
+                    child: widget.solidBar ? BackdropVeil.top(height: top, feather: 12) : TopFade(height: top + 12),
+                  ),
           ),
           Positioned(
             left: 0,
@@ -341,6 +349,7 @@ class GlassIconButton extends StatelessWidget {
     this.tooltip,
     this.grouped = true,
     this.tier = GlassTier.chrome,
+    this.style,
     this.size = 44,
     this.iconSize = 22,
     this.glyph,
@@ -354,6 +363,9 @@ class GlassIconButton extends StatelessWidget {
 
   /// On glass already (the drawer), [GlassTier.pill]: a blur over a blur shows bands.
   final GlassTier tier;
+
+  /// Overrides the tier's material (e.g. the clear variant over media).
+  final GlassStyle? style;
   final double size;
 
   /// The glyph in it; smaller buttons in a page's own chrome shrink it.
@@ -373,6 +385,7 @@ class GlassIconButton extends StatelessWidget {
       dimension: size,
       child: GlassSurface(
         tier: tier,
+        style: style,
         circle: true,
         grouped: grouped,
         onTap: onPressed,
@@ -412,6 +425,57 @@ class PageSectionLabel extends StatelessWidget {
         header: true,
         child: Text(text, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ),
+    );
+  }
+}
+
+/// Apple platforms: the scroll edge effect where scrolled content meets a
+/// floating bar (HIG: Scroll views › Scroll edge effects). Blurs and slightly
+/// fades the content behind the bar instead of painting an opaque backdrop
+/// behind it. Falls back to the backdrop veil when progressive blur is off
+/// (low-power devices, reduced motion, or the user turned it off).
+class _AppleTopScrollEdge extends StatelessWidget {
+  const _AppleTopScrollEdge({required this.height, required this.offset});
+
+  final double height;
+  final ValueNotifier<double> offset;
+
+  @override
+  Widget build(BuildContext context) {
+    final progressive = AppMotion.progressiveBlur(context);
+    final top = DshSurfaces.of(context).backdropTop;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ValueListenableBuilder<double>(
+      valueListenable: offset,
+      builder: (context, value, _) {
+        final t = (value / 24).clamp(0.0, 1.0);
+        if (t <= 0) return const SizedBox.shrink();
+        if (!progressive) {
+          return Opacity(opacity: t, child: BackdropVeil.top(height: height - 12, feather: 12));
+        }
+        return IgnorePointer(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ProgressiveBlur(
+                direction: AxisDirection.up,
+                height: height,
+                maxSigma: 20,
+                intensity: t,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: featherFade(
+                    color: top.withValues(alpha: (dark ? 0.34 : 0.40) * t),
+                    height: height,
+                    solidUntil: height * 0.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -13,3 +13,7 @@ bool? debugDesktop;
 const desktopTitleBar = 40.0;
 
 bool get isDesktop => debugDesktop ?? (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+
+/// Apple platforms run the Liquid Glass design language (iOS, macOS); other
+/// platforms keep the existing material tokens.
+bool get isApplePlatform => Platform.isIOS || Platform.isMacOS;

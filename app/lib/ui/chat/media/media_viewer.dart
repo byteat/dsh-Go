@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/artifacts.dart';
 import '../../common/app_sheet.dart';
@@ -214,6 +215,7 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
                           child: Row(
                             children: [
                               GlassIconButton(
+                                style: _mediaClearGlass(context),
                                 icon: AppIcons.back,
                                 tooltip: l10n.commonBack,
                                 grouped: false,
@@ -235,6 +237,7 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
                                 GallerySaveButton(load: _bytes, name: item.name, grouped: false),
                                 const SizedBox(width: 8),
                                 GlassIconButton(
+                                  style: _mediaClearGlass(context),
                                   icon: AppIcons.share,
                                   tooltip: l10n.commonShare,
                                   grouped: false,
@@ -242,6 +245,7 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
                                 ),
                               ] else
                                 GlassIconButton(
+                                  style: _mediaClearGlass(context),
                                   icon: AppIcons.openWith,
                                   tooltip: l10n.mediaOpenElsewhere,
                                   grouped: false,
@@ -338,6 +342,7 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
                           child: Row(
                             children: [
                               GlassIconButton(
+                                style: _mediaClearGlass(context),
                                 icon: AppIcons.back,
                                 tooltip: l10n.commonBack,
                                 grouped: false,
@@ -359,6 +364,7 @@ class _MediaViewerPageState extends ConsumerState<MediaViewerPage> {
                                 GallerySaveButton(load: bytes, name: picture.name, grouped: false),
                                 const SizedBox(width: 8),
                                 GlassIconButton(
+                                  style: _mediaClearGlass(context),
                                   icon: AppIcons.share,
                                   tooltip: l10n.commonShare,
                                   grouped: false,
@@ -504,6 +510,7 @@ class _ActionCapsule extends StatelessWidget {
       width: double.infinity,
       child: GlassSurface(
         tier: GlassTier.chrome,
+        style: _mediaClearGlass(context),
         borderRadius: BorderRadius.circular(MediaViewerMetrics.capsuleHeight / 2),
         grouped: false,
         child: Material(
@@ -660,4 +667,21 @@ class _MediaDetailsState extends State<MediaDetails> {
       ],
     );
   }
+}
+
+
+/// HIG clear Liquid Glass: highly translucent with a smaller blur, for controls
+/// that float over photos and videos (the viewer always runs in the dark
+/// theme). Apple platforms only; elsewhere the regular chrome glass is kept.
+GlassStyle? _mediaClearGlass(BuildContext context) {
+  if (!isApplePlatform) return null;
+  final surfaces = DshSurfaces.of(context);
+  return surfaces.chrome.copyWith(
+    fill: const Color(0xFFFFFFFF).withValues(alpha: 0.26),
+    fallbackFill: const Color(0xFF1C1C1E).withValues(alpha: 0.94),
+    hairline: const Color(0xFFFFFFFF).withValues(alpha: 0.30),
+    rim: const Color(0xFFFFFFFF).withValues(alpha: 0.55),
+    blurSigma: 12,
+    saturation: 1.3,
+  );
 }
