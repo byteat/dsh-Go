@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import 'pressable.dart';
 
@@ -42,11 +43,15 @@ class CapsuleChoiceChip extends StatelessWidget {
           showCheckmark: false,
           onSelected: (_) => Feel.unlessFelt(onSelected, Haptic.tick),
           shape: const StadiumBorder(),
-          side: BorderSide.none,
+          side: isApplePlatform
+              ? BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8))
+              : BorderSide.none,
           visualDensity: VisualDensity.compact,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          backgroundColor: dark ? Colors.white.withValues(alpha: 0.07) : scheme.onSurface.withValues(alpha: 0.05),
+          backgroundColor: isApplePlatform
+              ? (dark ? Colors.white.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.55))
+              : (dark ? Colors.white.withValues(alpha: 0.07) : scheme.onSurface.withValues(alpha: 0.05)),
           selectedColor: scheme.onSurface,
           labelStyle: theme.textTheme.labelLarge?.copyWith(
             fontSize: 13,

@@ -4,9 +4,11 @@
 
 import 'package:flutter/material.dart';
 
+import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_icons.dart';
+import '../theme/theme.dart';
 import 'app_sheet.dart' show groupTitleStyle;
 import 'sheet_navigator.dart';
 import 'sheet_dismissal.dart';
@@ -144,16 +146,25 @@ class SheetIconButton extends StatelessWidget {
           child: SizedBox.square(
             dimension: 44,
             child: Center(
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: scheme.onSurface.withValues(alpha: dark ? 0.10 : 0.06),
-                  shape: const CircleBorder(),
-                ),
-                child: SizedBox.square(
-                  dimension: SheetTitleBar.keySize,
-                  child: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
-                ),
-              ),
+              child: isApplePlatform
+                  ? SizedBox.square(
+                      dimension: SheetTitleBar.keySize,
+                      child: GlassSurface(
+                        tier: GlassTier.pill,
+                        circle: true,
+                        child: Center(child: Icon(icon, size: 18, color: scheme.onSurfaceVariant)),
+                      ),
+                    )
+                  : DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: scheme.onSurface.withValues(alpha: dark ? 0.10 : 0.06),
+                        shape: const CircleBorder(),
+                      ),
+                      child: SizedBox.square(
+                        dimension: SheetTitleBar.keySize,
+                        child: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+                      ),
+                    ),
             ),
           ),
         ),

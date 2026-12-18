@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import '../fx/gooey/gooey.dart';
 import '../theme/theme.dart';
@@ -115,9 +116,15 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
     final dark = theme.brightness == Brightness.dark;
     final enabled = widget.onChanged != null;
     final n = widget.segments.length;
-    final track = dark ? Colors.white.withValues(alpha: 0.07) : colors.onSurface.withValues(alpha: 0.06);
+    final apple = isApplePlatform;
+    final surfaces = DshSurfaces.of(context);
+    final track = apple
+        ? (dark ? Colors.white.withValues(alpha: 0.10) : surfaces.chrome.fill)
+        : (dark ? Colors.white.withValues(alpha: 0.07) : colors.onSurface.withValues(alpha: 0.06));
     // Dark: a lifted grey like iOS's control, clearly apart from the track.
-    final thumb = dark ? Colors.white.withValues(alpha: 0.2) : Colors.white;
+    final thumb = apple
+        ? (dark ? Colors.white.withValues(alpha: 0.26) : Colors.white)
+        : (dark ? Colors.white.withValues(alpha: 0.2) : Colors.white);
     final style = SegmentedPill.labelStyle(context);
     // Grows with large system text instead of squeezing the labels.
     final height = math.max(
@@ -162,7 +169,12 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
           child: Container(
             width: width,
             height: height,
-            decoration: ShapeDecoration(color: track, shape: const StadiumBorder()),
+            decoration: ShapeDecoration(
+              color: track,
+              shape: apple
+                  ? StadiumBorder(side: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.5))
+                  : const StadiumBorder(),
+            ),
             child: Stack(
               children: [
                 if (fluid)

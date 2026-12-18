@@ -172,6 +172,12 @@ ThemeData _build(
   // 弹出层(对话框、菜单)用不透明面:它们压在遮罩上,不需要也不应该透。
   final popupFill = isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
 
+  // Apple platforms: Liquid Glass. System controls (buttons, chips, segmented
+  // controls, search fields) get capsule shapes and translucent fills; the
+  // content layer keeps its standard material. Other platforms keep the
+  // existing theme.
+  final apple = isApplePlatform;
+
   return ThemeData(
     useMaterial3: true,
     adaptations: const [_SwitchAdaptation()],
@@ -268,7 +274,7 @@ ThemeData _build(
             minimumSize: const Size(64, 50),
             padding: const EdgeInsets.symmetric(horizontal: 24),
             elevation: 0,
-            shape: cardBorder,
+            shape: apple ? const StadiumBorder() : cardBorder,
             textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
           ),
     ),
@@ -278,9 +284,9 @@ ThemeData _build(
         minimumSize: const Size(64, 50),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         elevation: 0,
-        backgroundColor: fieldFill,
+        backgroundColor: apple ? surfaces.chrome.fill : fieldFill,
         foregroundColor: scheme.onSurface,
-        shape: AppShape.outlined(hairline, radius: rMd, width: themePack == null ? 1 : borderW),
+        shape: apple ? const StadiumBorder() : AppShape.outlined(hairline, radius: rMd, width: themePack == null ? 1 : borderW),
         textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
     ),
@@ -293,12 +299,15 @@ ThemeData _build(
             minimumSize: const Size(64, 50),
             padding: const EdgeInsets.symmetric(horizontal: 22),
             foregroundColor: scheme.onSurface,
-            shape: cardBorder,
+            backgroundColor: apple ? surfaces.chrome.fill : null,
+            shape: apple ? const StadiumBorder() : cardBorder,
             textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
           ).copyWith(
             side: WidgetStateProperty.resolveWith(
               (states) => BorderSide(
-                color: scheme.outline.withValues(alpha: states.contains(WidgetState.disabled) ? 0.2 : 0.4),
+                color: (apple ? hairline : scheme.outline).withValues(
+                  alpha: states.contains(WidgetState.disabled) ? 0.2 : (apple ? 0.9 : 0.4),
+                ),
               ),
             ),
           ),
@@ -308,7 +317,7 @@ ThemeData _build(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 40),
         foregroundColor: scheme.primary,
-        shape: Squircle.border(rSm),
+        shape: apple ? const StadiumBorder() : Squircle.border(rSm),
         textStyle: textTheme.labelLarge,
       ),
     ),
@@ -318,9 +327,9 @@ ThemeData _build(
     ),
 
     chipTheme: ChipThemeData(
-      shape: Squircle.border(rSm),
+      shape: apple ? const StadiumBorder() : Squircle.border(rSm),
       side: BorderSide(color: hairline),
-      backgroundColor: fieldFill,
+      backgroundColor: apple ? surfaces.chrome.fill : fieldFill,
       selectedColor: scheme.primaryContainer,
       checkmarkColor: scheme.onPrimaryContainer,
       labelStyle: textTheme.labelMedium?.copyWith(color: scheme.onSurface),
@@ -330,21 +339,23 @@ ThemeData _build(
 
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        backgroundColor: fieldFill,
+        backgroundColor: apple ? surfaces.chrome.fill : fieldFill,
         selectedBackgroundColor: scheme.primaryContainer,
         selectedForegroundColor: scheme.onPrimaryContainer,
         foregroundColor: scheme.onSurfaceVariant,
         side: BorderSide(color: hairline),
         minimumSize: const Size(0, 44),
-        shape: Squircle.border(AppShape.sm),
+        shape: apple ? const StadiumBorder() : Squircle.border(AppShape.sm),
       ),
     ),
 
     searchBarTheme: SearchBarThemeData(
       elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: WidgetStatePropertyAll(fieldFill),
+      backgroundColor: WidgetStatePropertyAll(apple ? surfaces.chrome.fill : fieldFill),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      shape: WidgetStatePropertyAll(AppShape.outlined(hairline, radius: AppShape.md)),
+      shape: WidgetStatePropertyAll(
+        apple ? const StadiumBorder() : AppShape.outlined(hairline, radius: AppShape.md),
+      ),
       padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
       hintStyle: WidgetStatePropertyAll(textTheme.bodyLarge?.copyWith(color: colors.textTertiary)),
       constraints: const BoxConstraints(minHeight: 48),
