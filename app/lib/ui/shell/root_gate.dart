@@ -464,6 +464,13 @@ class _RootGateState extends ConsumerState<RootGate> {
                 }()
               : null);
     final waitingUiMode = pendingStep == null && !uiModeLoaded;
+    // Engine auto start depends only on settings and the runtime status, not on the
+    // UI mode: kick it off now instead of waiting for that last load.
+    if (loaded && !isDesktop && pendingStep == null && !_autoStartDone) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeAutoStart();
+      });
+    }
     if (!loaded || waitingUiMode) {
       StartupTrace.mark(
         'waiting: settings $settingsLoaded, engine $runtimeLoaded, setup $prefsLoaded, uiMode $uiModeLoaded',

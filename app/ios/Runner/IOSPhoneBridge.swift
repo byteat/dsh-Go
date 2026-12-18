@@ -17,6 +17,8 @@ final class IOSPhoneBridge: NSObject, URLSessionTaskDelegate {
   private let runner: IOSPhoneRunner
   private let system: IOSSystemTools
   private let runtimeCurrent: () -> Bool
+  /// Whether a turn is running (a phone action may be requested at any moment).
+  private let turnActive: () -> Bool
   private var directory: URL?
   private var runId: String?
   private var token: String?
@@ -37,7 +39,7 @@ final class IOSPhoneBridge: NSObject, URLSessionTaskDelegate {
   // nativeLibrary is the already loaded DshNodeHost framework handle, retained
   // by NativeEngine for the lifetime of the runner and its linked modules.
   init(presenter: @escaping () -> UIViewController?, runtimeCurrent: @escaping () -> Bool,
-       nativeLibrary: UnsafeMutableRawPointer) throws {
+       turnActive: @escaping () -> Bool, nativeLibrary: UnsafeMutableRawPointer) throws {
     guard let arm = dlsym(nativeLibrary, "dsh_ios_phone_arm"),
       let clear = dlsym(nativeLibrary, "dsh_ios_phone_clear") else { throw CocoaError(.executableNotLoadable) }
     nativeArm = unsafeBitCast(arm, to: Arm.self)
@@ -47,6 +49,7 @@ final class IOSPhoneBridge: NSObject, URLSessionTaskDelegate {
     self.runner = IOSPhoneRunner(actions: actions)
     self.system = IOSSystemTools(actions: actions, presenter: presenter)
     self.runtimeCurrent = runtimeCurrent
+    self.turnActive = turnActive
     super.init()
     IOSPhoneControl.shared.bind(self)
   }
@@ -85,7 +88,10 @@ final class IOSPhoneBridge: NSObject, URLSessionTaskDelegate {
       while !Task.isCancelled {
         guard let self, self.runId == generation else { return }
         await self.poll(generation)
-        try? await Task.sleep(nanoseconds: 500_000_000)
+        // While a turn runs (or a phone action is in flight) claim promptly; idle, the
+        // engine is not asking for the phone, so poll slowly and let the CPU sleep.
+        let busy = self.active != nil || self.turnActive()
+        try? await Task.sleep(nanoseconds: busy ? 500_000_000 : 2_000_000_000)
       }
     }
   }

@@ -556,6 +556,7 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
   private var phone: IOSPhoneBridge?
   private var phoneLive = false
   private var timer: DispatchSourceTimer?
+  private var pollInterval: Double = 0
   private var lastPhase = "idle"
   private var lastToken = ""
   private var lastExitCode: Int?
@@ -1282,13 +1283,31 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
     emitStatus()
   }
 
+  // The native host has no event callback, so a timer is how the app learns about a crash
+  // or a phase change. While the engine starts or stops, poll at 10 Hz so the UI reacts at
+  // once; while it runs, poll at 2 Hz: 100 ms wakeups kept the CPU busy all the time for
+  // no visible gain.
+  private static let fastPoll = 0.1
+  private static let runPoll = 0.5
+
   private func startPolling() {
-    guard timer == nil else { return }
+    if let source = timer {
+      schedulePolling(Self.fastPoll, force: true)
+      return
+    }
     let source = DispatchSource.makeTimerSource(queue: queue)
-    source.schedule(deadline: .now() + 0.1, repeating: 0.1)
+    source.schedule(deadline: .now() + Self.fastPoll, repeating: Self.fastPoll)
     source.setEventHandler { [weak self] in self?.collect() }
     timer = source
+    pollInterval = Self.fastPoll
     source.resume()
+  }
+
+  private func schedulePolling(_ interval: Double, force: Bool = false) {
+    guard let source = timer else { return }
+    if !force && pollInterval == interval { return }
+    pollInterval = interval
+    source.schedule(deadline: .now() + interval, repeating: interval)
   }
 
   private func finishGuestStartupTemporary(phase: String) {
@@ -1362,9 +1381,14 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
       }
       return
     }
-    if !["starting", "running", "stopping"].contains(phase), let source = timer {
+    if ["starting", "running", "stopping"].contains(phase) {
+      // Starting or stopping needs fast answers; a running engine is polled slowly.
+      let busy = phase != "running" || requestedStop || queuedStart != nil
+      schedulePolling(busy ? Self.fastPoll : Self.runPoll)
+    } else if let source = timer {
       source.cancel()
       timer = nil
+      pollInterval = 0
     }
   }
 
@@ -1565,6 +1589,7 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
             phone = try? IOSPhoneBridge(
               presenter: { topViewController() },
               runtimeCurrent: { [weak self] in self?.phoneLive == true },
+              turnActive: { [weak self] in (self?.localTurnRunning ?? false) || (self?.phoneTaskRunning ?? false) },
               nativeLibrary: library)
           }
           return try? phone?.prepare(in: cache)
