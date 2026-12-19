@@ -234,7 +234,9 @@ class GlassSurface extends StatelessWidget {
   static ImageFilterConfig _filterFor(double sigma, double saturation) {
     final desktopSkia = _useDesktopSkiaFilter;
     final effectiveSigma = desktopSkia ? math.min(sigma, desktopSkiaMaxBlurSigma) : sigma;
-    final effectiveSaturation = desktopSkia ? 1.0 : saturation;
+    // macOS (desktop Skia) keeps the saturation boost too: without it the glass
+    // loses the colour of what sits behind and reads as a flat white pill.
+    final effectiveSaturation = saturation;
     final key = (effectiveSigma, effectiveSaturation, desktopSkia);
     final cached = _filters[key];
     if (cached != null) return cached;
@@ -381,14 +383,14 @@ class _GlassEdgePainter extends CustomPainter {
         ..shader = desktopSkia
             ? ui.Gradient.linear(
                 Offset(0, rect.top),
-                Offset(0, rect.top + rect.height * 0.45),
+                Offset(0, rect.top + rect.height * 0.58),
                 [rim, rim.withValues(alpha: 0)],
               )
             : LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [rim, rim.withValues(alpha: 0)],
-                stops: const [0, 0.45],
+                stops: const [0, 0.58],
               ).createShader(rect);
       if (exactRRect != null) {
         canvas.drawRRect(exactRRect, highlight);

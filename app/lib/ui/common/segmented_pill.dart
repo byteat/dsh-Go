@@ -140,6 +140,112 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
       final left = (_drag ?? rest).clamp(SegmentedPill.inset, SegmentedPill.inset + (n - 1) * segment);
       // While dragging, the label under the thumb reads as selected.
       final current = _drag == null ? _index : ((left - SegmentedPill.inset) / segment).round().clamp(0, n - 1);
+      final content = SizedBox(
+        width: width,
+        height: height,
+        child: Stack(
+          children: [
+            if (fluid)
+              // The fluid tier's thumb is liquid (Libraries.dev Gooey, the tab recipe):
+              // it stretches and trails as it slides, and is a plain pill at rest.
+              Positioned.fill(
+                child: Liquid(
+                  blur: LiquidTabs.blur,
+                  fill: thumb,
+                  shadows: dark ? const [] : LiquidShadows.tabPill(Brightness.light),
+                  child: Stack(
+                    children: [
+                      AnimatedPositioned(
+                        duration: _drag != null ? Duration.zero : AppMotion.thumbCurve.duration,
+                        curve: AppMotion.thumbCurve,
+                        left: left,
+                        top: SegmentedPill.inset,
+                        bottom: SegmentedPill.inset,
+                        width: segment,
+                        child: const LiquidItem(
+                          effect: LiquidEffect.move,
+                          move: LiquidTabs.move,
+                          radius: BorderRadius.all(Radius.circular(999)),
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              AnimatedPositioned(
+                duration: _drag != null ? Duration.zero : AppMotion.of(context, AppMotion.standard),
+                curve: AppMotion.std,
+                left: left,
+                top: SegmentedPill.inset,
+                bottom: SegmentedPill.inset,
+                width: segment,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: thumb,
+                    shape: const StadiumBorder(),
+                    shadows: dark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 6,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                  ),
+                ),
+              ),
+            Row(
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      enabled: enabled,
+                      onTap: enabled ? () => _tap(i) : null,
+                      selected: i == _index,
+                      inMutuallyExclusiveGroup: true,
+                      label: widget.segments[i].label,
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: enabled ? () => _tap(i) : null,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: AnimatedDefaultTextStyle(
+                                duration: AppMotion.of(context, AppMotion.quick),
+                                style: style.copyWith(
+                                  fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
+                                  color: i == current ? colors.onSurface : colors.onSurfaceVariant,
+                                ),
+                                child: Text(widget.segments[i].label, maxLines: 1, softWrap: false),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+      // Apple platforms: the track is real Liquid Glass (it blurs what sits behind
+      // it). Other platforms keep the flat track.
+      final body = apple
+          ? GlassSurface(tier: GlassTier.chrome, stadium: true, child: content)
+          : Container(
+              width: width,
+              height: height,
+              decoration: ShapeDecoration(color: track, shape: const StadiumBorder()),
+              child: content,
+            );
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onHorizontalDragStart: enabled ? (_) => setState(() => _drag = rest) : null,
@@ -164,114 +270,9 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
               }
             : null,
         onHorizontalDragCancel: () => setState(() => _drag = null),
-        child: Opacity(
-          opacity: enabled ? 1 : 0.5,
-          child: Container(
-            width: width,
-            height: height,
-            decoration: ShapeDecoration(
-              color: track,
-              shape: apple
-                  ? StadiumBorder(side: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.5))
-                  : const StadiumBorder(),
-            ),
-            child: Stack(
-              children: [
-                if (fluid)
-                  // The fluid tier's thumb is liquid (Libraries.dev Gooey, the tab recipe):
-                  // it stretches and trails as it slides, and is a plain pill at rest.
-                  Positioned.fill(
-                    child: Liquid(
-                      blur: LiquidTabs.blur,
-                      fill: thumb,
-                      shadows: dark ? const [] : LiquidShadows.tabPill(Brightness.light),
-                      child: Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: _drag != null ? Duration.zero : AppMotion.thumbCurve.duration,
-                            curve: AppMotion.thumbCurve,
-                            left: left,
-                            top: SegmentedPill.inset,
-                            bottom: SegmentedPill.inset,
-                            width: segment,
-                            child: const LiquidItem(
-                              effect: LiquidEffect.move,
-                              move: LiquidTabs.move,
-                              radius: BorderRadius.all(Radius.circular(999)),
-                              child: SizedBox.expand(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  AnimatedPositioned(
-                    duration: _drag != null ? Duration.zero : AppMotion.of(context, AppMotion.standard),
-                    curve: AppMotion.std,
-                    left: left,
-                    top: SegmentedPill.inset,
-                    bottom: SegmentedPill.inset,
-                    width: segment,
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: thumb,
-                        shape: const StadiumBorder(),
-                        shadows: dark
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                      ),
-                    ),
-                  ),
-                Row(
-                  children: [
-                    for (var i = 0; i < n; i++)
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          enabled: enabled,
-                          onTap: enabled ? () => _tap(i) : null,
-                          selected: i == _index,
-                          inMutuallyExclusiveGroup: true,
-                          label: widget.segments[i].label,
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: enabled ? () => _tap(i) : null,
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: AnimatedDefaultTextStyle(
-                                    duration: AppMotion.of(context, AppMotion.quick),
-                                    style: style.copyWith(
-                                      fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
-                                      color: i == current ? colors.onSurface : colors.onSurfaceVariant,
-                                    ),
-                                    child: Text(widget.segments[i].label, maxLines: 1, softWrap: false),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+        child: Opacity(opacity: enabled ? 1 : 0.5, child: body),
       );
     }
-
     if (!widget.expand) {
       return pill(SegmentedPill.naturalWidth(context, [for (final s in widget.segments) s.label]));
     }
