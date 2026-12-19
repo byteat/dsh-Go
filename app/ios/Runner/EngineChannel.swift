@@ -1173,6 +1173,7 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
       for directory in [dshHome, agentsHome, outputs, cache] {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
       }
+      removeStaleLocks()
       try writeInstructions(visualReplies: visualReplies)
       let migrated = ProfilePatchMigration.migrate(dshHome: dshHome)
       if !migrated.isEmpty {
@@ -1235,6 +1236,31 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
       retirePhone()
       lastError = (error as? EngineFailure)?.message ?? "本机引擎启动失败。"
       throw error
+    }
+  }
+
+  /// Clears atomic-write locks left behind by the previous engine run.
+  ///
+  /// Locks record the device process pid (the same for every run inside this app) plus an
+  /// identity that is only available on Linux. When a run stops while holding a lock, the
+  /// next run sees its own live pid and cannot take the lock over: it waits out the full
+  /// timeout and the store fails with FileLockError. Only this app writes this home, and
+  /// the previous run has finished before `begin` starts a new one, so leftover
+  /// `*.lock` / `*.lock.takeover-*` files are stale. Regular files only.
+  private func removeStaleLocks() {
+    let fm = FileManager.default
+    var removed = 0
+    for root in [dshHome, agentsHome] {
+      guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey]) else { continue }
+      for case let url as URL in walker {
+        let name = url.lastPathComponent
+        guard name.hasSuffix(".lock") || name.contains(".lock.takeover-") else { continue }
+        guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+        if (try? fm.removeItem(at: url)) != nil { removed += 1 }
+      }
+    }
+    if removed > 0 {
+      _ = appendLog("[dsh-app] cleared \(removed) stale lock file(s) from the previous engine run", stream: "system")
     }
   }
 
