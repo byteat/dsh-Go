@@ -453,23 +453,35 @@ class _AppleTopScrollEdge extends StatelessWidget {
         if (!progressive) {
           return Opacity(opacity: t, child: BackdropVeil.top(height: height - 12, feather: 12));
         }
+        // 外层 Positioned 给的是整页的紧约束；这里用 Positioned 把模糊带钉在顶部
+        // height 高的一条内，否则 ProgressiveBlur 会被拉满整页（整屏发糊）。
         return IgnorePointer(
           child: Stack(
-            fit: StackFit.expand,
             children: [
-              ProgressiveBlur(
-                direction: AxisDirection.up,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
                 height: height,
-                maxSigma: 20,
-                intensity: t,
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: featherFade(
-                    color: top.withValues(alpha: (dark ? 0.34 : 0.40) * t),
-                    height: height,
-                    solidUntil: height * 0.5,
-                  ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ProgressiveBlur(
+                      direction: AxisDirection.up,
+                      height: height,
+                      maxSigma: 20,
+                      intensity: t,
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: featherFade(
+                          color: top.withValues(alpha: (dark ? 0.34 : 0.40) * t),
+                          height: height,
+                          solidUntil: height * 0.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
